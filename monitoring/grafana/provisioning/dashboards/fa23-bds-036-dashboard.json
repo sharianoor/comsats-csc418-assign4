@@ -1,6 +1,6 @@
 {
   "uid": "fa23-bds-036-cluster",
-  "title": "FA23-BDS-036 Clustering Monitoring",
+  "title": "FA23-BDS-036 Cluster Monitoring",
   "tags": ["CSC418", "K3s", "assignment-4"],
   "timezone": "browser",
   "schemaVersion": 41,
