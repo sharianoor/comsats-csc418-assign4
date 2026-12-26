@@ -27,7 +27,7 @@ scrape_configs:
     metrics_path: /probe
     params: {module: [tcp_connect]}
     static_configs:
-      - targets: ["tcp://${MASTER_PRIVATE_IP}:30306"]
+      - targets: ["${MASTER_PRIVATE_IP}:30306"]
     relabel_configs:
       - source_labels: [__address__]
         target_label: __param_target
