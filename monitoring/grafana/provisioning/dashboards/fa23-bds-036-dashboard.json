@@ -1,0 +1,18 @@
+{
+  "uid": "fa23-bds-036-cluster",
+  "title": "FA23-BDS-036 Clustering Monitoring",
+  "tags": ["CSC418", "K3s", "assignment-4"],
+  "timezone": "browser",
+  "schemaVersion": 41,
+  "version": 1,
+  "refresh": "15s",
+  "time": {"from": "now-15m", "to": "now"},
+  "panels": [
+    {"id": 1, "title": "CPU usage (%) by machine", "type": "timeseries", "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0}, "targets": [{"refId": "A", "expr": "100 * (1 - sum by (instance) (rate(node_cpu_seconds_total{mode=\"idle\"}[5m])) / sum by (instance) (rate(node_cpu_seconds_total[5m])))", "legendFormat": "{{instance}}"}], "fieldConfig": {"defaults": {"unit": "percent", "min": 0, "max": 100}, "overrides": []}},
+    {"id": 2, "title": "Memory usage (%) by machine", "type": "timeseries", "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0}, "targets": [{"refId": "A", "expr": "100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)", "legendFormat": "{{instance}}"}], "fieldConfig": {"defaults": {"unit": "percent", "min": 0, "max": 100}, "overrides": []}},
+    {"id": 3, "title": "Root disk usage (%) by machine", "type": "timeseries", "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8}, "targets": [{"refId": "A", "expr": "100 * (1 - node_filesystem_avail_bytes{mountpoint=\"/\",fstype!~\"tmpfs|overlay|squashfs\"} / node_filesystem_size_bytes{mountpoint=\"/\",fstype!~\"tmpfs|overlay|squashfs\"})", "legendFormat": "{{instance}}"}], "fieldConfig": {"defaults": {"unit": "percent", "min": 0, "max": 100}, "overrides": []}},
+    {"id": 4, "title": "Network traffic (bytes/sec)", "type": "timeseries", "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8}, "targets": [{"refId": "A", "expr": "sum by (instance) (rate(node_network_receive_bytes_total{device!~\"lo|veth.*|docker.*|cni.*\"}[5m]))", "legendFormat": "{{instance}} received"}, {"refId": "B", "expr": "sum by (instance) (rate(node_network_transmit_bytes_total{device!~\"lo|veth.*|docker.*|cni.*\"}[5m]))", "legendFormat": "{{instance}} transmitted"}], "fieldConfig": {"defaults": {"unit": "Bps"}, "overrides": []}},
+    {"id": 5, "title": "Database status", "type": "stat", "gridPos": {"h": 6, "w": 12, "x": 0, "y": 16}, "targets": [{"refId": "A", "expr": "probe_success{job=\"database\"}", "legendFormat": "{{instance}}"}], "fieldConfig": {"defaults": {"mappings": [{"type": "value", "options": {"0": {"text": "DOWN", "color": "red"}, "1": {"text": "UP", "color": "green"}}}], "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 1}]}, "unit": "short"}, "overrides": []}},
+    {"id": 6, "title": "Home page response time", "type": "timeseries", "gridPos": {"h": 6, "w": 12, "x": 12, "y": 16}, "targets": [{"refId": "A", "expr": "probe_duration_seconds{job=\"webapp\"}", "legendFormat": "{{instance}}"}], "fieldConfig": {"defaults": {"unit": "s", "min": 0}, "overrides": []}}
+  ]
+}

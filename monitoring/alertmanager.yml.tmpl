@@ -1,0 +1,23 @@
+global:
+  smtp_smarthost: smtp.gmail.com:587
+  smtp_from: "${GMAIL_ADDRESS}"
+  smtp_auth_username: "${GMAIL_ADDRESS}"
+  smtp_auth_password: "${GMAIL_APP_PASSWORD}"
+  smtp_require_tls: true
+route:
+  receiver: assignment4-email
+  group_by: [alertname, instance]
+  group_wait: 10s
+  group_interval: 30s
+  repeat_interval: 4h
+  routes:
+    - matchers: [alertname="Watchdog"]
+      receiver: "null"
+receivers:
+  - name: assignment4-email
+    email_configs:
+      - to: "${ALERT_RECEIVER}"
+        send_resolved: true
+        headers:
+          subject: "[CSC418] {{ .Status | toUpper }}: {{ .CommonLabels.alertname }}"
+  - name: "null"

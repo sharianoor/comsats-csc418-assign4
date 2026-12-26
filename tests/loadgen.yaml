@@ -1,0 +1,21 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: loadgen
+  namespace: devops-assign4
+spec:
+  replicas: 12
+  selector:
+    matchLabels: {app: loadgen}
+  template:
+    metadata:
+      labels: {app: loadgen}
+    spec:
+      containers:
+        - name: curl-loop
+          image: curlimages/curl:8.12.1
+          command: ["sh", "-c"]
+          args: ["while true; do curl -fsS -o /dev/null http://web.devops-assign4.svc.cluster.local/ || true; done"]
+          resources:
+            requests: {cpu: 20m, memory: 16Mi}
+            limits: {cpu: 100m, memory: 64Mi}

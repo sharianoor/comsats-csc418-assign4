@@ -1,0 +1,9 @@
+.env
+*.log
+*.secret
+monitoring/.env
+monitoring/alertmanager.yml
+monitoring/prometheus.yml
+.release-image-tag
+report-assets/*
+!report-assets/.gitkeep
