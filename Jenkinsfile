@@ -22,50 +22,39 @@ pipeline {
     }
     stage('Build and publish image') {
       steps {
-        withCredentials([usernamePassword(credentialsId: 'dockerhub-push', usernameVariable: 'DOCKERHUB_USER', passwordVariable: 'DOCKERHUB_TOKEN')]) {
-          sh '''
-            set -eu
-            DELAY=$(tr -d '[:space:]' < RESPONSE_DELAY)
-            TAG=$(git rev-parse --short=12 HEAD)
-            IMAGE="$IMAGE_REPOSITORY:$TAG"
-            printf '%s' "$DOCKERHUB_TOKEN" | docker login --username "$DOCKERHUB_USER" --password-stdin
-            docker build --build-arg RESPONSE_DELAY="$DELAY" -t "$IMAGE" -t "$IMAGE_REPOSITORY:latest" -f app/Dockerfile app
-            docker push "$IMAGE"
-            docker push "$IMAGE_REPOSITORY:latest"
-            docker logout
-            printf '%s\\n' "$TAG" > .release-image-tag
-          '''
-        }
+        // The jenkins user reuses the master's Docker Hub login (~jenkins/.docker/config.json).
+        sh '''
+          set -eu
+          DELAY=$(tr -d '[:space:]' < RESPONSE_DELAY)
+          TAG=$(git rev-parse --short=12 HEAD)
+          IMAGE="$IMAGE_REPOSITORY:$TAG"
+          docker build --build-arg RESPONSE_DELAY="$DELAY" -t "$IMAGE" -t "$IMAGE_REPOSITORY:latest" -f app/Dockerfile app
+          docker push "$IMAGE"
+          docker push "$IMAGE_REPOSITORY:latest"
+          printf '%s\\n' "$TAG" > .release-image-tag
+        '''
       }
     }
     stage('Deploy to K3s') {
       steps {
-        withCredentials([
-          string(credentialsId: 'assign4-db-password', variable: 'DB_PASSWORD'),
-          string(credentialsId: 'assign4-db-root-password', variable: 'MYSQL_ROOT_PASSWORD')
-        ]) {
-          sh '''
-            set -eu
-            kubectl apply -f k8s/namespace.yaml
-            kubectl -n "$K8S_NAMESPACE" create secret generic database-credentials \\
-              --from-literal=app-password="$DB_PASSWORD" \\
-              --from-literal=root-password="$MYSQL_ROOT_PASSWORD" \\
-              --dry-run=client -o yaml | kubectl apply -f -
-            kubectl apply -f k8s/mysql.yaml
-            kubectl -n "$K8S_NAMESPACE" rollout status deployment/mysql --timeout=180s
-            kubectl apply -f k8s/web.yaml
-            TAG=$(cat .release-image-tag)
-            kubectl -n "$K8S_NAMESPACE" set image deployment/web web="$IMAGE_REPOSITORY:$TAG"
-            kubectl -n "$K8S_NAMESPACE" rollout status deployment/web --timeout=180s
-            kubectl -n "$K8S_NAMESPACE" get deployment,service,hpa -o wide
-          '''
-        }
+        // kubectl uses the K3s kubeconfig copied to ~jenkins/.kube/config.
+        // The database-credentials Secret already exists in the namespace and is left as is.
+        sh '''
+          set -eu
+          kubectl apply -f k8s/namespace.yaml
+          kubectl apply -f k8s/mysql.yaml
+          kubectl -n "$K8S_NAMESPACE" rollout status deployment/mysql --timeout=180s
+          kubectl apply -f k8s/web.yaml
+          TAG=$(cat .release-image-tag)
+          kubectl -n "$K8S_NAMESPACE" set image deployment/web web="$IMAGE_REPOSITORY:$TAG"
+          kubectl -n "$K8S_NAMESPACE" rollout status deployment/web --timeout=300s
+          kubectl -n "$K8S_NAMESPACE" get deployment,service,hpa -o wide
+        '''
       }
     }
   }
   post {
     always {
-      sh 'docker logout >/dev/null 2>&1 || true'
       archiveArtifacts artifacts: '.release-image-tag', allowEmptyArchive: true
     }
   }
