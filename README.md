@@ -24,7 +24,7 @@ Never commit `.env`, the rendered `monitoring/alertmanager.yml`, database passwo
 2. Install K3s server and agent. Keep K3s control-plane and node-exporter traffic within the instance security group.
 3. Install Docker Engine on both nodes. Run Node Exporter on port 9100 on both nodes.
 4. Build and push `shariaa/comsats-csc418-assign4` from the Jenkins pipeline. Store Docker Hub and database credentials in Jenkins.
-5. Configure public endpoints: app `:30080`, Prometheus `:9090`, Grafana `:3000`; open only the needed ports. Configure the GitHub push webhook to Jenkins at `/github-webhook/`.
+5. Configure public endpoints: app `:30081` (the existing lab reserves `30080`), Prometheus `:9090`, Grafana `:3000`; open only the needed ports. Configure the GitHub push webhook to Jenkins at `/github-webhook/`.
 6. Render monitoring templates on master with private IPs and Gmail credentials, then run `docker compose up -d` from `monitoring/`.
 7. Provision a Grafana Viewer, verify PVC data after deleting/recreating the MySQL pod, and run the load test.
 8. Push `RESPONSE_DELAY=5`, verify `HighPageResponseTime` and its email, then push `RESPONSE_DELAY=0` and verify the live page and file return to zero.
