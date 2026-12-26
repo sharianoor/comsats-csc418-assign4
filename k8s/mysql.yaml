@@ -10,6 +10,29 @@ spec:
     requests:
       storage: 5Gi
 ---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mysql-init
+  namespace: devops-assign4
+data:
+  init.sql: |
+    CREATE DATABASE IF NOT EXISTS students CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+    USE students;
+    CREATE TABLE IF NOT EXISTS students (
+      id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+      full_name VARCHAR(120) NOT NULL,
+      email VARCHAR(190) NOT NULL,
+      registration_no VARCHAR(30) NOT NULL,
+      program VARCHAR(100) NOT NULL,
+      semester TINYINT UNSIGNED NOT NULL,
+      created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      UNIQUE KEY uq_students_email (email),
+      UNIQUE KEY uq_students_registration (registration_no),
+      CHECK (semester BETWEEN 1 AND 12)
+    ) ENGINE=InnoDB;
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -47,6 +70,9 @@ spec:
           volumeMounts:
             - name: mysql-data
               mountPath: /var/lib/mysql
+            - name: mysql-init
+              mountPath: /docker-entrypoint-initdb.d
+              readOnly: true
           readinessProbe:
             exec:
               command: ["sh", "-c", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$MYSQL_ROOT_PASSWORD\""]
@@ -59,6 +85,8 @@ spec:
       volumes:
         - name: mysql-data
           persistentVolumeClaim: {claimName: mysql-data}
+        - name: mysql-init
+          configMap: {name: mysql-init}
 ---
 apiVersion: v1
 kind: Service
